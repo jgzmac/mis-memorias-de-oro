@@ -63,3 +63,7 @@ jest-coverage/
 .instalado-mac
 .node/
 .tools/
+
+# Presentación (no se sube a GitHub)
+docs/*.pptx
+docs/~$*

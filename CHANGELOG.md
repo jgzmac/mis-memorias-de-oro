@@ -2,6 +2,17 @@
 
 Todos los cambios notables en este proyecto serán documentados en este archivo.
 
+## [2.2.0] - 2026-11-26 - Sensaciones, alias y recuperar contraseña
+
+### Added
+- Sensaciones opcionales en cada recuerdo (música, olor, sabor), agrupadas en un único campo de texto libre dentro de un desplegable; también se encuentran con el buscador.
+- Acceso con correo **o alias** (los usuarios actuales no cambian).
+- "¿Has olvidado tu contraseña?": fecha de nacimiento + fecha exacta y lugar/persona de un recuerdo al azar; un intento por reto y bloqueo tras 5 fallos.
+- © discreto en la pantalla de entrada y en el Perfil.
+
+### Changed
+- La presentación `.pptx` deja de subirse a GitHub (`.gitignore`).
+
 ## [2.1.3] - 2026-11-16 - Propiedad intelectual
 
 ### Changed

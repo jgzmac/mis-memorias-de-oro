@@ -14,7 +14,7 @@ const {
   deleteMemory,
   getStats
 } = require('./api/handlers');
-const { requireAuth, register, login, logout, me, updateName, changePassword } = require('./auth');
+const { requireAuth, register, login, logout, me, updateName, changePassword, recoverStart, recoverFinish } = require('./auth');
 const { serveMedia, discardMedia } = require('./api/media');
 const { receive, analyzeAudio, getJob } = require('./api/audio');
 const { putPhoto, getPhoto, deletePhoto, getProfile, updateProfile, listStages, createStage, updateStage, deleteStage, getHistory } = require('./api/life');
@@ -45,10 +45,15 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// La versión se lee de package.json para que la app nunca muestre una distinta a la real
+app.get('/api/version', (req, res) => res.json({ version: require('../package.json').version }));
+
 // ===== CUENTAS DE USUARIO =====
 app.post('/api/auth/register', register);
 app.post('/api/auth/login', login);
 app.post('/api/auth/logout', logout);
+app.post('/api/auth/recover/start', recoverStart);
+app.post('/api/auth/recover/finish', recoverFinish);
 app.get('/api/auth/me', requireAuth, me);
 app.put('/api/auth/name', requireAuth, updateName);
 app.put('/api/auth/password', requireAuth, changePassword);

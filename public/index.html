@@ -352,6 +352,8 @@
     #authScreen .tabs button { flex: 1; padding: 10px; border: none; border-radius: 6px; cursor: pointer; background: #eee; font-size: 1em; }
     #authScreen .tabs button.active { background: var(--salvia-fuerte); color: white; }
     #authScreen .hint { font-size: 0.85em; color: #666; margin-top: 5px; }
+    .auth-link { color: var(--salvia-hover); font-size: .9em; }
+    .auth-copy { text-align: center; font-size: .72rem; color: #8a8a8a; opacity: .8; margin: 14px 0 0; }
     #authScreen input { width: 100%; }
     .userbar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; color: var(--salvia-hover); margin-bottom: 10px; }
     .userbar button { flex: none; background: transparent; color: var(--salvia-hover); border: 1px solid var(--salvia); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
@@ -780,7 +782,9 @@
 <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100"/></symbol>
 <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 3L3 11l7 3 3 7z"/><path d="M10 14L21 3"/></symbol>
-<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.500A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></symbol>
+<symbol id="i-flower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.500"/><path d="M12 9.500C10 6 10.500 3 12 3s2 3 0 6.500zM12 14.500c2 3.500 1.500 6.500 0 6.500s-2-3 0-6.500zM9.500 12C6 10 3 10.500 3 12s3 2 6.500 0zM14.500 12c3.500 2 6.500 1.500 6.500 0s-3-2-6.500 0z"/></symbol>
+<symbol id="i-heart"viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.500A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z"/></symbol>
 <symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18V6H3zM12 6v14M12 6c-2-4-6-3-5 0M12 6c2-4 6-3 5 0"/></symbol>
 <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H4v2a3 3 0 0 0 4 3M16 6h4v2a3 3 0 0 1-4 3"/><path d="M12 14v4M8 21h8M9 18h6"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -826,8 +830,9 @@
           <div class="hint">Así sabré qué edad tenías en cada recuerdo.</div>
         </div>
         <div class="form-group">
-          <label for="authEmail">Correo electrónico</label>
-          <input type="email" id="authEmail" autocomplete="email" required>
+          <label for="authEmail">Correo o alias</label>
+          <input type="text" id="authEmail" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required>
+          <div class="hint" id="aliasHint" style="display:none;">Puedes usar un correo o un alias (3 a 30 caracteres, sin espacios), por si prefieres no dar tu correo.</div>
         </div>
         <div class="form-group">
           <label for="authPassword">Contraseña</label>
@@ -845,7 +850,36 @@
         <div class="button-group">
           <button type="submit" class="btn-primary" id="authSubmit">Entrar</button>
         </div>
+        <p style="text-align:center;margin-top:12px"><a href="#" id="forgotOpen" class="auth-link">¿Has olvidado tu contraseña?</a></p>
       </form>
+      <p class="auth-copy">© 2026 Jorge Gómez Zardaín · <span class="app-version"></span></p>
+    </div>
+
+    <div id="recoverModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+      <div class="modal" style="max-width:460px;min-height:0;border-radius:14px;margin:auto">
+        <h2 id="recTitle" style="color:var(--tinta);margin-bottom:10px">Recuperar contraseña</h2>
+        <div id="recMsg"></div>
+        <div id="recStep1">
+          <p class="hint" style="margin-bottom:8px">Comprobaremos que eres tú con tu fecha de nacimiento y un recuerdo tuyo al azar.</p>
+          <input type="text" id="recId" placeholder="Correo o alias" autocomplete="username" autocapitalize="none" spellcheck="false">
+          <label for="recBirth" style="display:block;margin-top:8px">Fecha de nacimiento</label>
+          <input type="date" id="recBirth">
+        </div>
+        <div id="recStep2" class="hidden">
+          <p style="margin-bottom:8px">Tienes un recuerdo llamado <strong id="recMemTitle"></strong>.</p>
+          <label for="recDate" style="display:block">¿Qué día ocurrió?</label>
+          <input type="date" id="recDate">
+          <label for="recExtra" id="recExtraLbl" style="display:block;margin-top:8px"></label>
+          <input type="text" id="recExtra" autocomplete="off" maxlength="120">
+          <input type="password" id="recPw" placeholder="Contraseña nueva" autocomplete="new-password" style="margin-top:12px">
+          <input type="password" id="recPw2" placeholder="Repite la contraseña nueva" autocomplete="new-password">
+          <div class="hint">Mínimo 8 caracteres, con mayúscula, minúscula y número.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="btn-primary" id="recGo">Continuar</button>
+          <button type="button" class="btn-secondary" id="recClose">Cerrar</button>
+        </div>
+      </div>
     </div>
 
     <div id="appScreen" class="hidden">
@@ -930,8 +964,8 @@
       <button type="button" class="prof-btn" id="pwOpen"><svg class="i"><use href="#i-user"/></svg> Cambiar contraseña</button>
       <button type="button" class="prof-btn" id="statsOpen"><svg class="i"><use href="#i-book"/></svg> <span id="footerCount">0 recuerdos</span> · Estadísticas</button>
       <button type="button" class="prof-btn" id="onbAgain"><svg class="i"><use href="#i-sparkle"/></svg> Ver la bienvenida otra vez</button>
-      <p class="copyright-note" style="text-align:center;font-size:.8rem;opacity:.7;margin:14px 0 4px;">Proyecto personal de Jorge Gómez Zardaín</p>
       <button type="button" class="logout-big" id="logoutBtn"><svg class="i"><use href="#i-logout"/></svg> Cerrar sesión y salir</button>
+      <p class="copyright-note" style="text-align:center;font-size:.72rem;color:#8a8a8a;opacity:.8;margin:18px 0 4px;">© 2026 Jorge Gómez Zardaín · Todos los derechos reservados · <span class="app-version"></span></p>
     </div>
 
     <div id="viewSummary" class="card hidden">
@@ -1042,6 +1076,12 @@
             <div class="chips" id="moodChips"></div>
             <input type="hidden" id="mood" value="neutral">
           </div>
+
+          <details class="form-group fold" id="senseBox">
+            <summary>Sensaciones <span class="fold-count" id="senseCount"></span></summary>
+            <div class="hint">Opcional. ¿Qué música sonaba, a qué olía, a qué sabía? También te servirá para buscar.</div>
+            <input type="text" id="wSenses" maxlength="400" placeholder="Ej: sonaba «Imagine», olía a mar, sabía a helado de fresa" autocomplete="off" style="margin-top:8px">
+          </details>
 
           <div class="button-group">
             <button type="submit" class="btn-primary">Guardar recuerdo</button>
@@ -1526,7 +1566,7 @@
       return out;
     }
     function memText(m) {
-      return norm([m.title, m.content, m.place, m.event_type, m.category, (m.tags || []).join(' '),
+      return norm([m.title, m.content, m.place, m.event_type, m.category, (m.tags || []).join(' '), m.senses,
         (m.people || []).map(p => p.name + ' ' + (p.relation || '')).join(' ')].join(' '));
     }
     // Orden por fecha del suceso (no por cuándo se subió); sin fecha, siempre al final
@@ -1657,6 +1697,7 @@
             <div class="memory-detail" onclick="event.stopPropagation()">
               <p>${esc(memory.content)}</p>
               ${memory.place ? `<div class="memory-extra">${ic('pin')} ${esc(memory.place)}</div>` : ''}
+              ${memory.senses ? `<div class="memory-extra" title="Sensaciones">${ic('music')} ${esc(memory.senses)}</div>` : ''}
               ${people ? `<div class="memory-people">${ic('users')} ${people}</div>` : ''}
               ${hideAge ? (visuals.length || audios.length ? privLock() : '') : visuals.map(v => `<div class="memory-photo">${v.kind === 'image'
                 ? `<a href="${v.url}" target="_blank" rel="noopener"><img loading="lazy" src="${v.url}" alt="${esc(memory.title)}"></a>`
@@ -1710,6 +1751,17 @@
       renderMemories();
     }
 
+    // Sensaciones: música, olor y sabor (opcionales). El desplegable se abre solo si ya hay alguna.
+    function senseCount() {
+      document.getElementById('senseCount').textContent = document.getElementById('wSenses').value.trim() ? '1' : '';
+    }
+    function setSenses(m) {
+      document.getElementById('wSenses').value = (m && m.senses) || '';
+      document.getElementById('senseBox').open = !!(m && m.senses);
+      senseCount();
+    }
+    document.getElementById('wSenses').addEventListener('input', senseCount);
+
     function editMemory(id) {
       const memory = memories.find(m => m.id === id);
       if (memory) {
@@ -1718,6 +1770,7 @@
         dpWrite.set(memory.date_happened, memory.date_end, memory.date_precision);
         moodSelect.value = memory.mood;
         document.getElementById('wPlace').value = memory.place || '';
+        setSenses(memory);
         tags = memory.tags || [];
         renderTags();
         const wp = document.getElementById('wPeople'); wp.innerHTML = '';
@@ -1749,6 +1802,7 @@
         event_type: tags[0] || '',
         people: [...document.getElementById('wPeople').children].map(row => { const [n, r] = row.querySelectorAll('input'); return { name: n.value, relation: r.value }; }),
         place: completePlace(document.getElementById('wPlace').value),
+        senses: document.getElementById('wSenses').value,
         mood: moodSelect.value,
         tags: tags
       };
@@ -1765,6 +1819,7 @@
     drawWriteMood = moodPicker(document.getElementById('moodChips'), moodSelect);
     guards.write = watchChanges(form, form.querySelector('button[type=submit]'), () => JSON.stringify([
       titleInput.value, contentInput.value, dpWrite.get(), document.getElementById('wPlace').value, tags, moodSelect.value,
+      document.getElementById('wSenses').value,
       [...document.getElementById('wPeople').children].map(r => [...r.querySelectorAll('input')].map(i => i.value))]));
 
 
@@ -1814,6 +1869,7 @@
 
     function resetWriteForm() {
       form.reset(); tags = []; renderTags(); currentMemoryId = null; document.getElementById('wPeople').innerHTML = '';
+      setSenses(null);
       document.getElementById('writeTitle').textContent = 'Escribir un recuerdo';
       renderMemories();
       if (guards.write) guards.write.rebase();
@@ -2364,8 +2420,10 @@
     function authFormValid() {
       const g = (id) => document.getElementById(id).value;
       const email = g('authEmail').trim(), pw = g('authPassword');
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !pw) return false;
+      if (!email || !pw) return false;
       if (authMode !== 'register') return true;
+      // Al crear la cuenta: correo válido o alias (3-30, letras/números/. _ -, sin @)
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && !/^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$/.test(email)) return false;
       const bd = g('authBirth');
       return !!g('authName').trim() && !!bd && !isFuture(bd) && bd >= '1900-01-01'
         && pw.length >= 8 && pw.length <= 72 && /[a-z]/.test(pw) && /[A-Z]/.test(pw) && /[0-9]/.test(pw)
@@ -2384,6 +2442,8 @@
       document.getElementById('nameGroup').style.display = reg ? '' : 'none';
       document.getElementById('birthGroup').style.display = reg ? '' : 'none';
       document.getElementById('pwHint').style.display = reg ? '' : 'none';
+      document.getElementById('aliasHint').style.display = reg ? '' : 'none';
+      document.getElementById('forgotOpen').parentNode.style.display = reg ? 'none' : '';
       document.getElementById('regMeter').style.display = reg ? '' : 'none';
       document.getElementById('repeatGroup').style.display = reg ? '' : 'none';
       document.getElementById('termsGroup').style.display = reg ? '' : 'none';
@@ -2577,6 +2637,64 @@
         document.getElementById('authMessage').innerHTML = `<div class="error">No se pudo conectar</div>`;
       }
     });
+
+    // Versión junto al copyright (pantalla de entrada y Perfil)
+    fetch(`${API_URL}/version`).then(r => r.json()).then(v => {
+      document.querySelectorAll('.app-version').forEach(el => { el.textContent = 'v' + v.version; });
+    }).catch(() => {});
+
+    // ===== Recuperar contraseña: fecha de nacimiento + fecha exacta y otro dato de un recuerdo al azar =====
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      let token = null;
+      const msg = (html) => { $('recMsg').innerHTML = html; };
+      const err = (t) => msg(`<div class="error">${esc(t)}</div>`);
+      function step(n) {
+        $('recStep1').classList.toggle('hidden', n !== 1);
+        $('recStep2').classList.toggle('hidden', n !== 2);
+        $('recGo').textContent = n === 1 ? 'Continuar' : 'Cambiar contraseña';
+      }
+      function reset() {
+        token = null; step(1); msg('');
+        ['recBirth', 'recDate', 'recExtra', 'recPw', 'recPw2'].forEach(id => { $(id).value = ''; });
+        $('recGo').disabled = false;
+      }
+      $('forgotOpen').onclick = (e) => {
+        e.preventDefault(); reset();
+        $('recId').value = $('authEmail').value.trim();
+        $('recoverModal').classList.remove('hidden'); $('recId').focus();
+      };
+      $('recClose').onclick = () => { $('recoverModal').classList.add('hidden'); reset(); };
+
+      async function post(path, body) {
+        const r = await fetch(`${API_URL}/auth/recover/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        return r.json();
+      }
+      $('recGo').onclick = async () => {
+        $('recGo').disabled = true;
+        try {
+          if (!$('recStep1').classList.contains('hidden')) {
+            if (!$('recId').value.trim() || !$('recBirth').value) return err('Indica tu correo o alias y tu fecha de nacimiento');
+            const r = await post('start', { email: $('recId').value, birth_date: $('recBirth').value });
+            if (!r.success) return err(r.error);
+            token = r.data.token;
+            $('recMemTitle').textContent = `«${r.data.title}»`;
+            $('recExtraLbl').textContent = r.data.ask === 'place' ? '¿Dónde fue?' : '¿Con quién estabas? (nombre de una persona)';
+            $('recDate').value = ''; $('recExtra').value = ''; msg(''); step(2);
+          } else {
+            const pw = $('recPw').value;
+            if (!$('recDate').value || !$('recExtra').value.trim()) return err('Completa la fecha y el dato del recuerdo');
+            if (pw !== $('recPw2').value) return err('Las contraseñas no coinciden');
+            const r = await post('finish', { token, date: $('recDate').value, extra: $('recExtra').value, password: pw });
+            if (!r.success) { if (!r.keep) { token = null; step(1); } return err(r.error); }
+            $('recoverModal').classList.add('hidden'); reset();
+            $('authPassword').value = ''; updateAuthBtn();
+            document.getElementById('authMessage').innerHTML = '<div class="success">Contraseña cambiada. Ya puedes entrar con la nueva.</div>';
+          }
+        } catch (e) { err('No se pudo conectar'); }
+        finally { $('recGo').disabled = false; }
+      };
+    })();
 
     document.getElementById('logoutBtn').onclick = async () => {
       await fetch(`${API_URL}/auth/logout`, { method: 'POST' });

@@ -85,8 +85,8 @@ function createMemory(req, res) {
 
     const create = db.transaction(() => {
       const r = db.prepare(`
-        INSERT INTO memories (title, content, date_happened, date_end, date_precision, place, event_type, category, tags, mood, user_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        INSERT INTO memories (title, content, date_happened, date_end, date_precision, place, event_type, category, tags, mood, user_id, senses)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
         title, content,
         when.date_happened || new Date().toISOString().split('T')[0],
         when.date_end || null,
@@ -96,7 +96,8 @@ function createMemory(req, res) {
         clean(b.category, 40) || 'General',
         JSON.stringify(tags),
         clean(b.mood, 20) || 'neutral',
-        req.user.id
+        req.user.id,
+        clean(b.senses, 400) || null
       );
       const id = r.lastInsertRowid;
       const addPerson = db.prepare('INSERT INTO memory_people (memory_id, name, relation) VALUES (?, ?, ?)');
@@ -186,6 +187,7 @@ function updateMemory(req, res) {
     if (b.event_type !== undefined) set('event_type', clean(b.event_type, 80) || null);
     if (b.category !== undefined) set('category', clean(b.category, 40) || 'General');
     if (b.mood !== undefined) set('mood', clean(b.mood, 20) || 'neutral');
+    if (b.senses !== undefined) set('senses', clean(b.senses, 400) || null);
     if (b.tags !== undefined) {
       const tags = Array.isArray(b.tags) ? b.tags.map(t => clean(t, 40)).filter(Boolean).slice(0, 30) : [];
       set('tags', JSON.stringify(tags));

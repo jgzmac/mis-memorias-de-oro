@@ -35,6 +35,12 @@ function validEmail(email) {
   return typeof email === 'string' && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+// El identificador de acceso puede ser un correo o un alias. Se guarda en la columna `email`
+// (única y ya indexada) para no migrar la tabla ni tocar las cuentas existentes; un alias nunca lleva "@".
+const ALIAS_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/;
+function validIdentifier(id) { return validEmail(id) || ALIAS_RE.test(id); }
+const IDENTIFIER_ERROR = 'Escribe un correo válido o un alias de 3 a 30 caracteres (letras, números, punto, guion o guion bajo)';
+
 // ===== Sesiones =====
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
@@ -90,12 +96,12 @@ async function register(req, res) {
     if (birth > new Date().toISOString().slice(0, 10)) return res.status(400).json({ success: false, error: 'La fecha de nacimiento no puede ser futura' });
     if (!name || name.length > 80) return res.status(400).json({ success: false, error: 'Indica tu nombre' });
     if (req.body.accept_terms !== true) return res.status(400).json({ success: false, error: 'Para crear la cuenta debes aceptar las condiciones de uso y la política de privacidad' });
-    if (!validEmail(email)) return res.status(400).json({ success: false, error: 'Correo no válido' });
+    if (!validIdentifier(email)) return res.status(400).json({ success: false, error: IDENTIFIER_ERROR });
     const pwError = validatePassword(password, email);
     if (pwError) return res.status(400).json({ success: false, error: pwError });
 
     if (db.prepare('SELECT id FROM users WHERE email = ?').get(email)) {
-      return res.status(409).json({ success: false, error: 'Ya existe una cuenta con ese correo' });
+      return res.status(409).json({ success: false, error: email.includes('@') ? 'Ya existe una cuenta con ese correo' : 'Ese alias ya está en uso' });
     }
 
     const hash = await bcrypt.hash(password, 10);
@@ -182,7 +188,106 @@ async function changePassword(req, res) {
   }
 }
 
+// ===== Recuperar contraseña =====
+// Dos pasos: (1) identificador + fecha de nacimiento -> se plantea un recuerdo al azar;
+// (2) fecha exacta de ese recuerdo + otro dato (lugar o persona) + contraseña nueva.
+// Los retos y los fallos viven en memoria: suficiente para un piloto de un solo servidor.
+const RECOVER_MIN = 10;
+const recoverChallenges = new Map();
+const recoverFails = new Map();
+
+const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim();
+// Coincide si es igual o uno contiene al otro ("Sevilla" vs "Sevilla, España"), con un mínimo de 3 letras
+function looseMatch(answer, expected) {
+  const a = fold(answer), e = fold(expected);
+  if (a.length < 3 || !e) return false;
+  return a === e || e.includes(a) || a.includes(e);
+}
+
+function recoverLocked(key) {
+  const rec = recoverFails.get(key);
+  return !!rec && rec.count >= MAX_FAILED_LOGINS && Date.now() < rec.until;
+}
+function recoverFail(key) {
+  const rec = recoverFails.get(key);
+  const count = (rec && Date.now() < rec.until ? rec.count : 0) + 1;
+  recoverFails.set(key, { count, until: Date.now() + LOCK_MINUTES * 60000 });
+}
+const LOCKED_MSG = `Demasiados intentos. Espera ${LOCK_MINUTES} minutos`;
+const MISMATCH_MSG = 'Los datos no coinciden';
+
+function recoverStart(req, res) {
+  try {
+    const id = String((req.body || {}).email || '').trim().toLowerCase();
+    const birth = String((req.body || {}).birth_date || '').trim().slice(0, 10);
+    const key = `${req.ip}|${id}`;
+    if (recoverLocked(key)) return res.status(429).json({ success: false, error: LOCKED_MSG });
+
+    const user = db.prepare('SELECT id, birth_date FROM users WHERE email = ?').get(id);
+    if (!user || !user.birth_date || user.birth_date !== birth) {
+      recoverFail(key);
+      return res.status(400).json({ success: false, error: MISMATCH_MSG });
+    }
+
+    // Recuerdos con día exacto y otro dato comprobable (lugar o alguna persona)
+    const rows = db.prepare(`SELECT id, title, date_happened, place FROM memories
+      WHERE user_id = ? AND date_precision = 'day' AND date_happened IS NOT NULL AND date_happened != ''`).all(user.id);
+    const candidates = rows.map(m => {
+      if (m.place && fold(m.place).length >= 3) return { m, ask: 'place', expected: m.place };
+      const p = db.prepare("SELECT name FROM memory_people WHERE memory_id = ? AND length(trim(name)) >= 3 ORDER BY id LIMIT 1").get(m.id);
+      return p ? { m, ask: 'person', expected: p.name } : null;
+    }).filter(Boolean);
+    if (!candidates.length) {
+      return res.status(400).json({ success: false, error: 'No hay recuerdos con fecha exacta y lugar o persona con los que comprobar tu identidad. Pide ayuda a quien administra la app.' });
+    }
+
+    const pick = candidates[crypto.randomInt(candidates.length)];
+    const token = crypto.randomBytes(24).toString('hex');
+    recoverChallenges.set(token, { userId: user.id, key, date: pick.m.date_happened, ask: pick.ask, expected: pick.expected, until: Date.now() + RECOVER_MIN * 60000 });
+    res.json({ success: true, data: { token, title: pick.m.title, ask: pick.ask } });
+  } catch (err) {
+    console.error('Error en recoverStart:', err.message);
+    res.status(500).json({ success: false, error: 'No se pudo iniciar la recuperación' });
+  }
+}
+
+async function recoverFinish(req, res) {
+  try {
+    const { token, date, extra, password } = req.body || {};
+    const ch = recoverChallenges.get(String(token || ''));
+    if (!ch || Date.now() > ch.until) {
+      recoverChallenges.delete(String(token || ''));
+      return res.status(400).json({ success: false, error: 'La comprobación ha caducado. Vuelve a empezar' });
+    }
+    if (recoverLocked(ch.key)) return res.status(429).json({ success: false, error: LOCKED_MSG });
+
+    // Un solo intento por reto: si falla, hay que empezar de nuevo (y sale otro recuerdo)
+    recoverChallenges.delete(token);
+    if (String(date || '').trim() !== ch.date || !looseMatch(extra, ch.expected)) {
+      recoverFail(ch.key);
+      return res.status(400).json({ success: false, error: MISMATCH_MSG + '. Vuelve a empezar' });
+    }
+    const user = db.prepare('SELECT id, email FROM users WHERE id = ?').get(ch.userId);
+    const pwError = validatePassword(password, user.email);
+    if (pwError) {
+      // La identidad ya está demostrada: se conserva el reto para que corrija solo la contraseña
+      recoverChallenges.set(token, { ...ch, until: Date.now() + RECOVER_MIN * 60000 });
+      return res.status(400).json({ success: false, error: pwError, keep: true });
+    }
+
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await bcrypt.hash(password, 10), user.id);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+    recoverChallenges.delete(token);
+    recoverFails.delete(ch.key);
+    for (const k of failedLogins.keys()) if (k.endsWith('|' + user.email)) failedLogins.delete(k);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error en recoverFinish:', err.message);
+    res.status(500).json({ success: false, error: 'No se pudo restablecer la contraseña' });
+  }
+}
+
 // Limpieza de sesiones caducadas al arrancar
 db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(new Date().toISOString());
 
-module.exports = { requireAuth, register, login, logout, me, validatePassword, updateName, changePassword };
+module.exports = { requireAuth, register, login, logout, me, validatePassword, updateName, changePassword, recoverStart, recoverFinish };

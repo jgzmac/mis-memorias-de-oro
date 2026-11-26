@@ -105,6 +105,16 @@ function initializeDatabase() {
     if (!cols.includes(col)) db.exec(`ALTER TABLE memories ADD COLUMN ${col} ${type}`);
   }
 
+  // Sensaciones opcionales (lo que sonaba, olía o sabía): un solo texto libre, también buscable
+  if (!cols.includes('senses')) db.exec('ALTER TABLE memories ADD COLUMN senses TEXT');
+  // Versión previa con tres columnas: se unen en el campo único y se conservan los datos
+  const old = ['sense_music', 'sense_smell', 'sense_taste'].filter(c => cols.includes(c));
+  if (old.length) {
+    const rows = db.prepare(`SELECT id, ${old.join(', ')} FROM memories WHERE senses IS NULL`).all();
+    const upd = db.prepare('UPDATE memories SET senses = ? WHERE id = ?');
+    rows.forEach(r => { const t = old.map(c => r[c]).filter(Boolean).join(', '); if (t) upd.run(t, r.id); });
+  }
+
   // Personas que participan en un recuerdo y relación con el usuario
   db.exec(`
     CREATE TABLE IF NOT EXISTS memory_people (
