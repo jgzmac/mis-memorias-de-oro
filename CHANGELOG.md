@@ -2,6 +2,11 @@
 
 Todos los cambios notables en este proyecto serán documentados en este archivo.
 
+## [2.2.1] - 2026-11-26 - Mejora UX menor
+
+### Changed
+- Inicio: los botones de crear recuerdo pasan a "Hacer foto", "Grabar vídeo" y "Escribir", de modo que foto y vídeo quedan justo encima de "Subir un archivo" (Foto, Vídeo).
+
 ## [2.2.0] - 2026-11-26 - Sensaciones, alias y recuperar contraseña
 
 ### Added
