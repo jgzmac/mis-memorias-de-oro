@@ -2,6 +2,11 @@
 
 Todos los cambios notables en este proyecto serán documentados en este archivo.
 
+## [2.2.2] - 2026-11-26 - Compatible con Windows
+
+### Added
+- `Iniciar Memorias.bat` y `Probar en movil.bat`: equivalentes para Windows de los `.command` (descargan Node.js y el túnel dentro de la carpeta, sin permisos de administrador).
+
 ## [2.2.1] - 2026-11-26 - Mejora UX menor
 
 ### Changed
