@@ -550,6 +550,7 @@
     .inv-row .inv-txt small { display: block; color: var(--gris); }
     .att-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .att-add label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--salvia); border-radius: 999px; background: #fff; color: var(--salvia-hover); font-weight: 500; cursor: pointer; }
+    .att-th { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; background: #ddd; }
     .att-status { margin-top: 6px; font-size: .9rem; color: var(--gris); }
     .mem-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
     .mem-tabs .seg-group { flex: 1; }
@@ -1331,6 +1332,8 @@
     // Botón "Guardar" solo activo si hay cambios respecto a cómo se abrió el formulario.
     // setTimeout 0: deja que los manejadores propios (etiquetas, personas...) actualicen su estado antes de comparar.
     const guards = {};
+    let wPending = [];   // adjuntos subidos para un recuerdo nuevo (aún sin guardar)
+    let rvExtras = [];   // adjuntos extra en la ventana de revisión
     function watchChanges(root, btn, getState) {
       let base = getState();
       const upd = () => { btn.disabled = getState() === base; };
@@ -1875,7 +1878,7 @@
     drawWriteMood = moodPicker(document.getElementById('moodChips'), moodSelect);
     guards.write = watchChanges(form, form.querySelector('button[type=submit]'), () => JSON.stringify([
       titleInput.value, contentInput.value, dpWrite.get(), document.getElementById('wPlace').value, tags, moodSelect.value,
-      document.getElementById('wSenses').value,
+      document.getElementById('wSenses').value, (currentMemoryId ? ((memories.find(m => m.id === currentMemoryId) || {}).media || []) : wPending).map(x => x.id).join(','),
       [...document.getElementById('wPeople').children].map(r => [...r.querySelectorAll('input')].map(i => i.value))]));
 
 
@@ -2454,8 +2457,6 @@
     };
 
     // ===== v3.0.0: varios adjuntos, conexiones del círculo y recuerdos compartidos =====
-    let wPending = [];   // adjuntos subidos para un recuerdo nuevo (aún sin guardar)
-    let rvExtras = [];   // adjuntos extra en la ventana de revisión
     const KIND_NAME = { image: 'Foto', video: 'Vídeo', audio: 'Audio' };
     const KIND_ICON = { image: 'camera', video: 'film', audio: 'mic' };
 
@@ -2472,7 +2473,7 @@
     // Lista de adjuntos con "Quitar" y botones para añadir fotos, vídeos y audios (varios a la vez)
     function attachUI(el, items, h) {
       const count = {};
-      el.innerHTML = `${items.map((it, i) => { count[it.kind] = (count[it.kind] || 0) + 1; return `<div class="att-row"><span>${ic(KIND_ICON[it.kind] || 'image')} ${KIND_NAME[it.kind] || 'Archivo'} ${count[it.kind]}</span><button type="button" class="btn-secondary" data-rm="${i}">Quitar</button></div>`; }).join('')}
+      el.innerHTML = `${items.map((it, i) => { count[it.kind] = (count[it.kind] || 0) + 1; const th = !it.url ? '' : it.kind === 'image' ? '<img class="att-th" src="' + it.url + '" alt="">' : it.kind === 'video' ? '<video class="att-th" src="' + it.url + '#t=0.1" preload="metadata" muted playsinline></video>' : ''; return `<div class="att-row">${th}<span>${ic(KIND_ICON[it.kind] || 'image')} ${KIND_NAME[it.kind] || 'Archivo'} ${count[it.kind]}</span><button type="button" class="btn-secondary" data-rm="${i}">Quitar</button></div>`; }).join('')}
         <div class="att-add">
           <label>${ic('camera')} Foto<input type="file" accept="image/*" multiple hidden data-k="image"></label>
           <label>${ic('video')} Vídeo<input type="file" accept="video/*" multiple hidden data-k="video"></label>
@@ -2498,8 +2499,10 @@
       attachUI(el, items, {
         onAdd: async (file, kind) => {
           const d = await uploadOne(file, kind, mem ? mem.id : null);
-          if (mem) await loadMemories(); else wPending.push({ id: d.id, kind: d.kind });
+          if (mem) await loadMemories(); else wPending.push({ id: d.id, kind: d.kind, url: d.url });
           drawWAttach();
+          const st = document.querySelector('#wAttach .att-status'); if (st) st.textContent = (KIND_NAME[d.kind] || 'Archivo') + (d.kind === 'image' ? ' añadida' : ' añadido') + '. Pulsa «Guardar recuerdo» para terminar.';
+          if (guards.write) guards.write.update();
         },
         onRemove: async (i) => {
           if (mem) {
@@ -2511,13 +2514,14 @@
             wPending.splice(i, 1);
           }
           drawWAttach();
+          if (guards.write) guards.write.update();
         }
       });
     }
     function drawRvAttach() {
       const el = document.getElementById('rvAttach'); if (!el) return;
       attachUI(el, rvExtras, {
-        onAdd: async (file, kind) => { const d = await uploadOne(file, kind, null); rvExtras.push({ id: d.id, kind: d.kind }); drawRvAttach(); },
+        onAdd: async (file, kind) => { const d = await uploadOne(file, kind, null); rvExtras.push({ id: d.id, kind: d.kind, url: d.url }); drawRvAttach(); },
         onRemove: async (i) => { await fetch(`${API_URL}/media/${rvExtras[i].id}`, { method: 'DELETE' }); rvExtras.splice(i, 1); drawRvAttach(); }
       });
     }
@@ -2647,7 +2651,7 @@
       const el = document.querySelector(`.cf-att[data-att="${mid}"]`); if (!el) return;
       const list = sharedPend[mid] = sharedPend[mid] || [];
       attachUI(el, list, {
-        onAdd: async (file, kind) => { const d = await uploadOne(file, kind, null); list.push({ id: d.id, kind: d.kind }); drawCfAttach(mid); },
+        onAdd: async (file, kind) => { const d = await uploadOne(file, kind, null); list.push({ id: d.id, kind: d.kind, url: d.url }); drawCfAttach(mid); },
         onRemove: async (i) => { await fetch(`${API_URL}/media/${list[i].id}`, { method: 'DELETE' }); list.splice(i, 1); drawCfAttach(mid); }
       });
     }

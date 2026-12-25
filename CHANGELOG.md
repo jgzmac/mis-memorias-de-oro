@@ -2,6 +2,13 @@
 
 Todos los cambios notables en este proyecto serán documentados en este archivo.
 
+## [3.0.1] - 2026-12-25
+
+### Corregido
+- Al añadir una foto, vídeo o audio a un recuerdo nuevo, «Guardar recuerdo» seguía desactivado. Ahora los adjuntos cuentan como cambio.
+- Al editar un recuerdo y añadir o quitar un adjunto, «Guardar recuerdo» también se activa y avisa de que el archivo ya está añadido.
+- Los adjuntos muestran miniatura (foto, o primer fotograma del vídeo) en el formulario.
+
 ## [3.0.0] - 2026-12-25 - Varios adjuntos y recuerdos compartidos con el círculo
 
 ### Added
