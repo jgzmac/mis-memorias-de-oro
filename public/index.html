@@ -542,6 +542,26 @@
     .circle-item .avatar { width: 38px; height: 38px; font-size: 1em; border-width: 2px; }
     .circle-item .ci-txt { flex: 1; min-width: 0; }
     .circle-item .ci-txt small { display: block; color: var(--gris); }
+    .link-chip { display: inline-block; margin-top: 3px; padding: 1px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #eee; color: #555; }
+    .link-chip.on { background: #DDEFD6; color: #2f5a27; }
+    .link-chip.wait { background: #FFF4D6; color: #7a5a00; }
+    .att-row, .inv-row { display: flex; align-items: center; gap: 10px; background: var(--fondo-1); border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
+    .att-row span, .inv-row .inv-txt { flex: 1; min-width: 0; }
+    .inv-row .inv-txt small { display: block; color: var(--gris); }
+    .att-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .att-add label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--salvia); border-radius: 999px; background: #fff; color: var(--salvia-hover); font-weight: 500; cursor: pointer; }
+    .att-status { margin-top: 6px; font-size: .9rem; color: var(--gris); }
+    .mem-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .mem-tabs .seg-group { flex: 1; }
+    .shared-card { border: 1.5px solid var(--salvia); border-radius: 14px; padding: 14px; margin-top: 12px; background: #fff; }
+    .shared-card .from { font-size: .9rem; color: var(--salvia-hover); font-weight: 600; margin-bottom: 4px; }
+    .contrib { background: var(--fondo-1); border-radius: 10px; padding: 10px; margin-top: 8px; }
+    .contrib .who { font-size: .85rem; color: var(--gris); display: flex; gap: 8px; align-items: center; }
+    .contrib .who button { margin-left: auto; padding: 4px 10px; min-height: 0; }
+    .contrib-form { margin-top: 12px; border-top: 1px dashed #ccc; padding-top: 10px; }
+    .contrib-form textarea { width: 100%; min-height: 70px; }
+    .share-row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid #eee; cursor: pointer; }
+    .share-row input { width: 24px; height: 24px; flex: none; margin: 0; }
     .circle-item button { padding: 6px 10px; }
     .circle-form { display: grid; gap: 8px; margin: 8px 0 16px; }
     .circle-prop .cp-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 6px 0; background: var(--fondo-1); border: 2px solid transparent; border-radius: 12px; cursor: pointer; }
@@ -907,6 +927,7 @@
         <p class="home-sub">Tus recuerdos, bien guardados.</p></div></div></div>
       <label class="home-search" for="homeSearch"><svg class="i"><use href="#i-search"/></svg><input type="search" id="homeSearch" placeholder="Buscar en tus recuerdos" autocomplete="off" enterkeyhint="search"></label>
       <div class="profile-nudge hidden" id="profNudge"><span>Completa tu perfil: falta tu fecha o tu lugar de nacimiento. Así puedo decirte qué edad tenías en cada recuerdo.</span><button type="button" id="profNudgeBtn">Completar</button></div>
+      <div class="profile-nudge hidden" id="invNudge"><span id="invNudgeTxt"></span><button type="button" id="invNudgeBtn">Ver</button></div>
       <div class="remember hidden" id="remember"></div>
       <div class="home-grid actions">
         <button type="button" class="big-btn big-voice tile" id="btnVoice"><span class="big-ico"><svg class="i"><use href="#i-mic"/></svg></span><span>Contar con mi voz<small>Habla y yo lo escribo</small></span></button>
@@ -956,7 +977,9 @@
       </details>
       <details class="pw-box fold" id="circleBox">
         <summary><span>Mi círculo de personas</span><span class="fold-count" id="circleCount"></span></summary>
-        <div class="hint">Familia y amistades que aparecen en tus recuerdos. Todos los datos son opcionales.</div>
+        <div class="hint">Familia y amistades que aparecen en tus recuerdos. Todos los datos son opcionales. Si conoces su alias, puedes invitarles a ver y aportar a los recuerdos que tú elijas.</div>
+        <div id="aliasBox" class="profile-row" style="margin:8px 0"></div>
+        <div id="invBox"></div>
         <div id="circleMsg"></div>
         <ul class="circle-list" id="circleList"></ul>
         <button type="button" class="btn-primary" id="cirOpen">+ Añadir persona</button>
@@ -1012,6 +1035,9 @@
     <div id="viewMem" class="hidden">
       <div class="card">
         <h2 style="margin-bottom: 14px; color: #333;">Tus recuerdos</h2>
+        <div class="mem-tabs"><div class="seg-group" id="memTabs"><button type="button" data-tab="mine" aria-pressed="true">Míos</button><button type="button" data-tab="shared" aria-pressed="false">Compartidos conmigo<span id="sharedCount"></span></button></div></div>
+        <div id="sharedList" class="hidden"></div>
+        <div id="minePart">
         <div class="searchbar">
           <label class="home-search" for="memSearch"><svg class="i"><use href="#i-search"/></svg><input type="search" id="memSearch" placeholder="Buscar en tus recuerdos" autocomplete="off" enterkeyhint="search"></label>
           <div class="adv" id="memAdv"></div>
@@ -1022,6 +1048,7 @@
           <div class="empty-state">Aún no hay recuerdos. ¡Cuenta el primero!</div>
         </div>
         <button type="button" class="btn-primary add-end" id="memAdd">+ Añadir recuerdo</button>
+        </div>
       </div>
     </div>
     </div>
@@ -1075,6 +1102,11 @@
             <label>¿Cómo te hace sentir?</label>
             <div class="chips" id="moodChips"></div>
             <input type="hidden" id="mood" value="neutral">
+          </div>
+
+          <div class="form-group">
+            <label>Fotos, vídeos y audios de este recuerdo</label>
+            <div id="wAttach"></div>
           </div>
 
           <details class="form-group fold" id="senseBox">
@@ -1166,12 +1198,28 @@
       <div class="circle-form">
         <input type="text" id="cirName" maxlength="80" placeholder="Nombre" autocomplete="off">
         <input type="text" id="cirRel" maxlength="60" placeholder="Parentesco (hija, amigo, vecina…)" autocomplete="off">
+        <label for="cirAlias" style="font-weight:600">Su alias en la aplicación (opcional)</label>
+        <input type="text" id="cirAlias" maxlength="31" placeholder="Ej: marta.gz" autocomplete="off" autocapitalize="off">
+        <div class="hint" id="cirAliasHint">Con su alias podrás compartirle recuerdos. Ella o él tendrá que aceptar la invitación.</div>
         <label for="cirBirth" style="font-weight:600">Fecha de nacimiento (si la sabes)</label>
         <input type="date" id="cirBirth">
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn-primary" id="cirSave">Añadir al círculo</button>
           <button type="button" class="btn-secondary" id="cirCancel">Cancelar</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="shareModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="modal" style="max-width:460px;min-height:0;border-radius:14px;margin:auto">
+      <h2 id="shareTitle" style="color:var(--tinta);margin-bottom:6px">Compartir con mi círculo</h2>
+      <p class="hint" id="shareSub" style="margin-bottom:8px"></p>
+      <div id="shareMsg"></div>
+      <div id="shareList"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button type="button" class="btn-primary" id="shareSave" style="flex:1">Guardar</button>
+        <button type="button" class="btn-secondary" id="shareCancel">Cerrar</button>
       </div>
     </div>
   </div>
@@ -1235,6 +1283,7 @@
         <button type="button" class="btn-secondary" id="rvAddPerson" style="margin-top:4px;">+ Añadir persona</button>
       </div>
       <div class="review-field"><label id="rvMediaLabel">Audio original</label><div class="rv-media" id="rvMedia"></div></div>
+      <div class="review-field"><label>¿Quieres añadir más fotos, vídeos o audios?</label><div id="rvAttach"></div></div>
       <div class="button-group">
         <button type="button" class="btn-primary" id="rvConfirm">Confirmar y guardar</button>
         <button type="button" class="btn-secondary" id="rvCancel">Descartar</button>
@@ -1445,6 +1494,7 @@
 
     // ===== API CALLS =====
     async function createMemory(data) {
+      data.media_ids = wPending.map(x => x.id);
       try {
         const response = await fetch(`${API_URL}/memories`, {
           method: 'POST',
@@ -1454,6 +1504,7 @@
         const result = await response.json();
         if (result.success) {
           showMessage('Recuerdo guardado');
+          wPending = [];
           resetWriteForm(); closePanels();
           window.goTo('mem');
           proposeCircle(data.people);
@@ -1706,8 +1757,11 @@
                 <div class="memory-audio">
                   <audio controls preload="none" src="${a.url}"></audio>
                 </div>`).join('')}
+              ${memory.shared_circle_ids && memory.shared_circle_ids.length ? `<div class="memory-extra">${ic('users')} Compartido con ${memory.shared_circle_ids.length === 1 ? '1 persona' : memory.shared_circle_ids.length + ' personas'}</div>` : ''}
+              ${(memory.contribs || []).length ? `<h4 style="margin:12px 0 0">Aportaciones de tu círculo</h4>${memory.contribs.map(c => contribHTML(c)).join('')}` : ''}
               ${memory.date_happened ? `<div class="day-box"><button type="button" class="btn-secondary day-btn" onclick="event.stopPropagation(); toggleDay(${memory.id})">${ic('globe')} ¿Quieres saber qué pasó ese año?</button><div class="day-out" id="dayOut${memory.id}" onclick="event.stopPropagation()"></div></div>` : ''}
               <div class="button-group" style="margin-top: 10px;">
+                <button onclick="openShare(${memory.id})" class="btn-secondary">${ic('users')} Compartir</button>
                 <button onclick="editMemory(${memory.id})" class="btn-edit">Editar</button>
                 <button onclick="deleteMemory(${memory.id})" class="btn-danger">Eliminar</button>
               </div>
@@ -1778,6 +1832,8 @@
         document.getElementById('dateAge').textContent = ageOf(memory.date_happened, memory.date_end, memory.date_precision);
         currentMemoryId = id;
         document.getElementById('writeTitle').textContent = 'Editar recuerdo';
+        wPending.forEach(x => fetch(`${API_URL}/media/${x.id}`, { method: 'DELETE' }).catch(() => {}));
+        wPending = []; drawWAttach();
         if (guards.write) guards.write.rebase();
         renderMemories();
         window.goTo('home');
@@ -1871,6 +1927,8 @@
       form.reset(); tags = []; renderTags(); currentMemoryId = null; document.getElementById('wPeople').innerHTML = '';
       setSenses(null);
       document.getElementById('writeTitle').textContent = 'Escribir un recuerdo';
+      wPending.forEach(x => fetch(`${API_URL}/media/${x.id}`, { method: 'DELETE' }).catch(() => {}));
+      wPending = []; drawWAttach();
       renderMemories();
       if (guards.write) guards.write.rebase();
     }
@@ -1923,7 +1981,8 @@
         navBtns.forEach(b => b.classList.toggle('active', b.dataset.view === name));
         if (name !== 'home') closePanels();
         if (name === 'life' && window.openTimeline) window.openTimeline();
-        if (name === 'home' || name === 'mem') loadMemories();
+        if (name === 'home' || name === 'mem') { loadMemories(); loadInvites(); }
+        if (name === 'mem' && window.refreshShared) window.refreshShared();
         if (name === 'summary' && window.openSummary) window.openSummary();
         if (name === 'profile') { loadStats(); if (window.fillProfile) window.fillProfile(); }
         window.scrollTo({ top: 0 });
@@ -2082,6 +2141,7 @@
       try { const r = await (await fetch(`${API_URL}/circle`)).json(); circle = r.success ? r.data : []; } catch (e) { circle = []; }
       drawCircle(); fillCircleSuggestions();
     }
+    // (las invitaciones recibidas se refrescan aparte: loadInvites)
     function fillCircleSuggestions() {
       let dl = document.getElementById('circleNames');
       if (!dl) { dl = document.createElement('datalist'); dl.id = 'circleNames'; document.body.appendChild(dl); }
@@ -2094,18 +2154,18 @@
       document.getElementById('circleCount').textContent = circle.length ? (circle.length === 1 ? '1 persona' : circle.length + ' personas') : '';
       ul.innerHTML = circle.length ? circle.map(p => {
         const age = p.birth_date ? ` · nació el ${new Date(p.birth_date + 'T00:00:00').toLocaleDateString('es-ES')}` : '';
-        return `<li class="circle-item" data-id="${p.id}"><span class="avatar">${esc((p.name || p.relation || '?').charAt(0).toUpperCase())}</span><span class="ci-txt"><strong>${esc(p.name || p.relation)}</strong><small>${esc((p.name ? p.relation : '') + age).replace(/^ · /, '')}</small></span><button type="button" class="btn-secondary" data-act="edit" aria-label="Editar">Editar</button><button type="button" class="btn-secondary" data-act="del" aria-label="Quitar">Quitar</button></li>`;
+        return `<li class="circle-item" data-id="${p.id}"><span class="avatar">${esc((p.name || p.relation || '?').charAt(0).toUpperCase())}</span><span class="ci-txt"><strong>${esc(p.name || p.relation)}</strong><small>${esc((p.name ? p.relation : '') + age).replace(/^ · /, '')}</small>${linkChip(p)}</span><button type="button" class="btn-secondary" data-act="edit" aria-label="Editar">Editar</button><button type="button" class="btn-secondary" data-act="del" aria-label="Quitar">Quitar</button></li>`;
       }).join('') : '<li class="hint">Todavía no hay nadie. Añade a tu familia y amistades.</li>';
     }
     function resetCircleForm() {
       cirEditing = null;
-      ['cirName', 'cirRel', 'cirBirth'].forEach(id => { document.getElementById(id).value = ''; });
+      ['cirName', 'cirRel', 'cirBirth', 'cirAlias'].forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('cirSave').textContent = 'Añadir al círculo';
       document.getElementById('cirTitle').textContent = 'Añadir una persona';
       document.getElementById('cirMsg').innerHTML = '';
     }
     const cirModal = document.getElementById('circleForm');
-    const cirIds = ['cirName', 'cirRel', 'cirBirth'];
+    const cirIds = ['cirName', 'cirRel', 'cirBirth', 'cirAlias'];
     guards.cir = watchChanges(cirModal, document.getElementById('cirSave'), () => cirIds.map(id => document.getElementById(id).value).join('|'));
     function openCircleForm() { cirModal.classList.remove('hidden'); guards.cir.rebase(); document.getElementById('cirName').focus(); }
     function closeCircleForm() { cirModal.classList.add('hidden'); resetCircleForm(); }
@@ -2121,6 +2181,7 @@
       }
       cirEditing = id;
       document.getElementById('cirName').value = p.name; document.getElementById('cirRel').value = p.relation; document.getElementById('cirBirth').value = p.birth_date || '';
+      document.getElementById('cirAlias').value = p.alias || '';
       document.getElementById('cirSave').textContent = 'Guardar cambios';
       document.getElementById('cirTitle').textContent = 'Editar persona';
       openCircleForm();
@@ -2128,7 +2189,7 @@
     document.getElementById('cirCancel').onclick = closeCircleForm;
     document.getElementById('cirBirth').max = new Date().toISOString().slice(0, 10);
     document.getElementById('cirSave').onclick = async () => {
-      const body = { name: document.getElementById('cirName').value, relation: document.getElementById('cirRel').value, birth_date: document.getElementById('cirBirth').value };
+      const body = { name: document.getElementById('cirName').value, relation: document.getElementById('cirRel').value, birth_date: document.getElementById('cirBirth').value, alias: document.getElementById('cirAlias').value };
       const url = cirEditing ? `${API_URL}/circle/${cirEditing}` : `${API_URL}/circle`;
       try {
         const r = await (await fetch(url, { method: cirEditing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
@@ -2254,6 +2315,7 @@
       rv('rvNotes').innerHTML = notes.map(n => `<div>${esc(n)}</div>`).join('') + (d.camera ? `<div>Cámara: ${esc(d.camera)}</div>` : '');
       rv('rvNotes').classList.toggle('hidden', !notes.length && !d.camera);
       rv('reviewMsg').innerHTML = '';
+      rvExtras = []; drawRvAttach();
       reviewModal.classList.remove('hidden');
     }
 
@@ -2356,6 +2418,7 @@
     rv('rvCancel').onclick = async () => {
       if (!await askConfirm('¿Descartar este recuerdo?', 'Se borrará también el archivo subido.', 'Descartar')) return;
       if (draft) await fetch(`${API_URL}/media/${draft.media_id}`, { method: 'DELETE' });
+      await Promise.all(rvExtras.map(x => fetch(`${API_URL}/media/${x.id}`, { method: 'DELETE' }).catch(() => {}))); rvExtras = [];
       draft = null; closeReview(); setAudioStatus('Descartado.'); setMediaStatus('');
     };
 
@@ -2373,7 +2436,7 @@
         date_happened: rw.date_happened, date_end: rw.date_end, date_precision: rw.date_precision,
         place: completePlace(rv('rvPlace').value), event_type: rvTagList[0] || '',
         tags: rvTagList, mood: rv('rvMood').value,
-        people, media_ids: [draft.media_id]
+        people, media_ids: [draft.media_id, ...rvExtras.map(x => x.id)]
       };
       const savedKind = draft.kind;
       const savedPeople = people;
@@ -2382,13 +2445,231 @@
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
         })).json();
         if (!res.success) { rv('reviewMsg').innerHTML = `<div class="error">${esc(res.error)}</div>`; return; }
-        draft = null; closeReview(); closePanels();
+        draft = null; rvExtras = []; closeReview(); closePanels();
         setAudioStatus('');
         window.goTo('mem');
         showMessage('Recuerdo guardado con tu ' + ({ image: 'foto', video: 'vídeo' }[savedKind] || 'audio'));
         proposeCircle(savedPeople);
       } catch (e) { rv('reviewMsg').innerHTML = '<div class="error">No se pudo guardar. Inténtalo de nuevo.</div>'; }
     };
+
+    // ===== v3.0.0: varios adjuntos, conexiones del círculo y recuerdos compartidos =====
+    let wPending = [];   // adjuntos subidos para un recuerdo nuevo (aún sin guardar)
+    let rvExtras = [];   // adjuntos extra en la ventana de revisión
+    const KIND_NAME = { image: 'Foto', video: 'Vídeo', audio: 'Audio' };
+    const KIND_ICON = { image: 'camera', video: 'film', audio: 'mic' };
+
+    async function uploadOne(file, kind, memoryId) {
+      const fd = new FormData();
+      fd.append('file', file, file.name || 'archivo');
+      fd.append('kind', kind);
+      if (memoryId) fd.append('memory_id', String(memoryId));
+      const r = await (await fetch(`${API_URL}/media/upload`, { method: 'POST', body: fd })).json();
+      if (!r.success) throw new Error(r.error || 'No se pudo subir el archivo');
+      return r.data;
+    }
+
+    // Lista de adjuntos con "Quitar" y botones para añadir fotos, vídeos y audios (varios a la vez)
+    function attachUI(el, items, h) {
+      const count = {};
+      el.innerHTML = `${items.map((it, i) => { count[it.kind] = (count[it.kind] || 0) + 1; return `<div class="att-row"><span>${ic(KIND_ICON[it.kind] || 'image')} ${KIND_NAME[it.kind] || 'Archivo'} ${count[it.kind]}</span><button type="button" class="btn-secondary" data-rm="${i}">Quitar</button></div>`; }).join('')}
+        <div class="att-add">
+          <label>${ic('camera')} Foto<input type="file" accept="image/*" multiple hidden data-k="image"></label>
+          <label>${ic('video')} Vídeo<input type="file" accept="video/*" multiple hidden data-k="video"></label>
+          <label>${ic('wave')} Audio<input type="file" accept="audio/*" multiple hidden data-k="audio"></label>
+        </div><div class="att-status" aria-live="polite"></div>`;
+      const st = el.querySelector('.att-status');
+      el.querySelectorAll('button[data-rm]').forEach(b => b.onclick = async () => { b.disabled = true; try { await h.onRemove(Number(b.dataset.rm)); } catch (e) { st.textContent = e.message; b.disabled = false; } });
+      el.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = async () => {
+        const files = [...inp.files], kind = inp.dataset.k; inp.value = '';
+        for (let i = 0; i < files.length; i++) {
+          if (files[i].size > 300 * 1024 * 1024) { st.textContent = 'Un archivo es demasiado grande (máximo 300 MB).'; continue; }
+          st.textContent = `Subiendo ${i + 1} de ${files.length}…`;
+          try { await h.onAdd(files[i], kind); } catch (e) { st.textContent = e.message; return; }
+        }
+        st.textContent = '';
+      });
+    }
+
+    function drawWAttach() {
+      const el = document.getElementById('wAttach'); if (!el) return;
+      const mem = currentMemoryId ? memories.find(m => m.id === currentMemoryId) : null;
+      const items = mem ? (mem.media || []) : wPending;
+      attachUI(el, items, {
+        onAdd: async (file, kind) => {
+          const d = await uploadOne(file, kind, mem ? mem.id : null);
+          if (mem) await loadMemories(); else wPending.push({ id: d.id, kind: d.kind });
+          drawWAttach();
+        },
+        onRemove: async (i) => {
+          if (mem) {
+            const r = await (await fetch(`${API_URL}/memories/${mem.id}/media/${items[i].id}`, { method: 'DELETE' })).json();
+            if (!r.success) throw new Error(r.error || 'No se pudo quitar');
+            await loadMemories();
+          } else {
+            await fetch(`${API_URL}/media/${items[i].id}`, { method: 'DELETE' });
+            wPending.splice(i, 1);
+          }
+          drawWAttach();
+        }
+      });
+    }
+    function drawRvAttach() {
+      const el = document.getElementById('rvAttach'); if (!el) return;
+      attachUI(el, rvExtras, {
+        onAdd: async (file, kind) => { const d = await uploadOne(file, kind, null); rvExtras.push({ id: d.id, kind: d.kind }); drawRvAttach(); },
+        onRemove: async (i) => { await fetch(`${API_URL}/media/${rvExtras[i].id}`, { method: 'DELETE' }); rvExtras.splice(i, 1); drawRvAttach(); }
+      });
+    }
+    drawWAttach();
+
+    // --- Aportaciones (las ve el dueño y quienes participan) ---
+    function contribHTML(c) {
+      const media = hideAge ? ((c.media || []).length ? privLock() : '') : (c.media || []).map(v =>
+        v.kind === 'image' ? `<div class="memory-photo"><a href="${v.url}" target="_blank" rel="noopener"><img loading="lazy" src="${v.url}" alt=""></a></div>`
+        : v.kind === 'video' ? `<div class="memory-photo"><video controls playsinline preload="none" src="${v.url}"></video></div>`
+        : `<div class="memory-audio"><audio controls preload="none" src="${v.url}"></audio></div>`).join('');
+      return `<div class="contrib"><div class="who"><strong>${esc(c.mine ? 'Tú' : c.author_name)}</strong>${c.mine || !c.author_alias ? '' : `<span>@${esc(c.author_alias)}</span>`}${c.can_delete ? `<button type="button" class="btn-secondary" onclick="event.stopPropagation(); delContrib(${c.id})">Quitar</button>` : ''}</div>${c.text ? `<p style="margin:6px 0 0">${esc(c.text)}</p>` : ''}${media}</div>`;
+    }
+    async function delContrib(id) {
+      if (!await askConfirm('¿Quitar esta aportación?', 'Se borrará con sus fotos, vídeos y audios.', 'Quitar')) return;
+      const r = await (await fetch(`${API_URL}/contribs/${id}`, { method: 'DELETE' })).json();
+      if (!r.success) return showMessage(r.error || 'No se pudo quitar', 'error');
+      await loadMemories(); await window.refreshShared();
+    }
+    window.delContrib = delContrib;
+
+    // --- Estado de la conexión de cada persona del círculo ---
+    function linkChip(p) {
+      if (!p.link_status) return '';
+      const t = { pending: ['wait', `${ic('clock')} Invitación enviada a @${p.alias}`], active: ['on', `Conectada: @${p.alias}`], declined: ['', `@${p.alias} no participa por ahora`] }[p.link_status];
+      return t ? `<span class="link-chip ${t[0]}">${t[1]}</span>` : '';
+    }
+
+    // --- Mi alias ---
+    function drawAliasBox() {
+      const box = document.getElementById('aliasBox'); if (!box || !currentUser) return;
+      if (currentUser.alias) {
+        box.innerHTML = `<div><strong>Tu alias: @${esc(currentUser.alias)}</strong></div><div class="hint">Dáselo a quien quiera añadirte a su círculo para compartirte recuerdos.</div>`;
+        return;
+      }
+      box.innerHTML = `<label for="aliasInput" style="font-weight:600">Elige tu alias</label><div class="hint">Es el nombre con el que te encontrarán en su círculo. Podrás usarlo para entrar.</div><input type="text" id="aliasInput" maxlength="30" placeholder="Ej: marta.gz" autocomplete="off" autocapitalize="off"><button type="button" class="btn-secondary" id="aliasSave">Guardar alias</button><div id="aliasMsg"></div>`;
+      document.getElementById('aliasSave').onclick = async () => {
+        try {
+          const r = await (await fetch(`${API_URL}/auth/alias`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alias: document.getElementById('aliasInput').value }) })).json();
+          if (!r.success) return flash('aliasMsg', `<div class="error">${esc(r.error)}</div>`);
+          currentUser.alias = r.data.alias; drawAliasBox();
+        } catch (e) { flash('aliasMsg', '<div class="error">No se pudo guardar. Inténtalo de nuevo.</div>'); }
+      };
+    }
+
+    // --- Invitaciones que me llegan ---
+    let invites = [];
+    async function loadInvites() {
+      try { const r = await (await fetch(`${API_URL}/circle/invitations`)).json(); invites = r.success ? r.data : []; } catch (e) { invites = []; }
+      drawInvites();
+    }
+    function drawInvites() {
+      const pend = invites.filter(i => i.status === 'pending');
+      const nudge = document.getElementById('invNudge');
+      if (nudge) { nudge.classList.toggle('hidden', !pend.length); document.getElementById('invNudgeTxt').textContent = pend.length === 1 ? `${pend[0].owner_name} te invita a participar en sus recuerdos.` : `Tienes ${pend.length} invitaciones para participar en recuerdos.`; }
+      const box = document.getElementById('invBox'); if (!box) return;
+      const rest = invites.filter(i => i.status !== 'pending');
+      box.innerHTML = (pend.length ? `<h3 style="font-size:1em;margin:10px 0 0">Te han invitado</h3>${pend.map(i => `<div class="inv-row"><div class="inv-txt"><strong>${esc(i.owner_name)}</strong><small>@${esc(i.owner_alias || '')}${i.relation ? ' · te ha añadido como «' + esc(i.relation) + '»' : ''}</small></div><button type="button" class="btn-primary" data-inv="${i.id}" data-a="accept">Aceptar</button><button type="button" class="btn-secondary" data-inv="${i.id}" data-a="decline">No, gracias</button></div>`).join('')}` : '')
+        + (rest.length ? `<h3 style="font-size:1em;margin:10px 0 0">Participo en recuerdos de</h3>${rest.map(i => `<div class="inv-row"><div class="inv-txt"><strong>${esc(i.owner_name)}</strong><small>@${esc(i.owner_alias || '')} · ${i.status === 'active' ? 'participas' : 'no participas'}</small></div><button type="button" class="btn-secondary" data-inv="${i.id}" data-a="${i.status === 'active' ? 'decline' : 'accept'}">${i.status === 'active' ? 'Dejar de participar' : 'Volver a participar'}</button></div>`).join('')}` : '');
+    }
+    document.getElementById('invBox').addEventListener('click', async (e) => {
+      const b = e.target.closest('button[data-inv]'); if (!b) return;
+      const inv = invites.find(i => i.id === Number(b.dataset.inv));
+      if (b.dataset.a === 'decline' && inv && inv.status === 'active' && !await askConfirm(`¿Dejar de participar en los recuerdos de ${inv.owner_name}?`, 'Dejarás de verlos. Lo que tú aportaste se queda en sus recuerdos.', 'Dejar de participar')) return;
+      try {
+        const r = await (await fetch(`${API_URL}/circle/invitations/${b.dataset.inv}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: b.dataset.a }) })).json();
+        if (!r.success) return flash('circleMsg', `<div class="error">${esc(r.error)}</div>`);
+      } catch (err) { return flash('circleMsg', '<div class="error">No se pudo. Inténtalo de nuevo.</div>'); }
+      await loadInvites(); await window.refreshShared();
+      if (b.dataset.a === 'accept' && inv) showMessage(`Ya participas en los recuerdos de ${inv.owner_name}`);
+    });
+    document.getElementById('invNudgeBtn').onclick = () => { window.goTo('profile'); document.getElementById('circleBox').open = true; };
+
+    // --- Compartir un recuerdo mío ---
+    let shareMemId = null;
+    function openShare(id) {
+      const m = memories.find(x => x.id === id); if (!m) return;
+      shareMemId = id;
+      const active = circle.filter(p => p.link_status === 'active');
+      const mine = new Set(m.shared_circle_ids || []);
+      document.getElementById('shareSub').textContent = `«${m.title}»: elige quién puede verlo y añadir sus propios comentarios, fotos, vídeos y audios. El recuerdo sigue siendo tuyo.`;
+      document.getElementById('shareMsg').innerHTML = '';
+      document.getElementById('shareList').innerHTML = active.length
+        ? active.map(p => `<label class="share-row"><span class="avatar" aria-hidden="true">${esc((p.name || '?').charAt(0).toUpperCase())}</span><span style="flex:1"><strong>${esc(p.name || p.relation)}</strong><small style="display:block;color:var(--gris)">@${esc(p.alias)}</small></span><input type="checkbox" data-c="${p.id}" ${mine.has(p.id) ? 'checked' : ''}></label>`).join('')
+        : '<p>Todavía no hay nadie conectado. Añade a una persona de tu círculo con su alias y espera a que acepte tu invitación.</p>';
+      document.getElementById('shareSave').classList.toggle('hidden', !active.length);
+      document.getElementById('shareModal').classList.remove('hidden');
+    }
+    window.openShare = openShare;
+    document.getElementById('shareCancel').onclick = () => document.getElementById('shareModal').classList.add('hidden');
+    document.getElementById('shareSave').onclick = async () => {
+      const ids = [...document.querySelectorAll('#shareList input:checked')].map(c => Number(c.dataset.c));
+      try {
+        const r = await (await fetch(`${API_URL}/memories/${shareMemId}/shares`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ circle_ids: ids }) })).json();
+        if (!r.success) return flash('shareMsg', `<div class="error">${esc(r.error)}</div>`);
+      } catch (e) { return flash('shareMsg', '<div class="error">No se pudo guardar. Inténtalo de nuevo.</div>'); }
+      document.getElementById('shareModal').classList.add('hidden');
+      showMessage(ids.length ? 'Recuerdo compartido' : 'Ya no se comparte este recuerdo');
+      loadMemories();
+    };
+
+    // --- Recuerdos que otros comparten conmigo ---
+    let sharedMems = [], sharedPend = {};
+    async function refreshShared() {
+      try { const r = await (await fetch(`${API_URL}/shared`)).json(); sharedMems = r.success ? r.data : []; } catch (e) { sharedMems = []; }
+      document.getElementById('sharedCount').textContent = sharedMems.length ? ` (${sharedMems.length})` : '';
+      drawShared();
+    }
+    window.refreshShared = refreshShared;
+    function drawShared() {
+      const el = document.getElementById('sharedList');
+      if (!sharedMems.length) { el.innerHTML = '<div class="empty-state">Nadie ha compartido recuerdos contigo todavía.</div>'; return; }
+      el.innerHTML = sharedMems.map(m => {
+        const vis = (m.media || []).filter(v => v.kind !== 'audio'), aud = (m.media || []).filter(v => v.kind === 'audio');
+        const media = hideAge ? (m.media.length ? privLock() : '') : vis.map(v => v.kind === 'image' ? `<div class="memory-photo"><a href="${v.url}" target="_blank" rel="noopener"><img loading="lazy" src="${v.url}" alt="${esc(m.title)}"></a></div>` : `<div class="memory-photo"><video controls playsinline preload="none" src="${v.url}"></video></div>`).join('') + aud.map(a => `<div class="memory-audio"><audio controls preload="none" src="${a.url}"></audio></div>`).join('');
+        const people = (m.people || []).map(p => esc([p.name, p.relation ? `(${p.relation})` : ''].filter(Boolean).join(' '))).join(', ');
+        return `<div class="shared-card" data-sid="${m.id}"><div class="from">${ic('users')} De ${esc(m.owner_name)}${m.owner_alias ? ' (@' + esc(m.owner_alias) + ')' : ''}</div>
+          <div class="memory-title">${esc(m.title)}</div>
+          <div class="memory-meta"><span>${ic('cal')} ${esc(whenLabel(m) || 'Sin fecha')}</span></div>
+          <p>${esc(m.content)}</p>${m.place ? `<div class="memory-extra">${ic('pin')} ${esc(m.place)}</div>` : ''}${people ? `<div class="memory-people">${ic('users')} ${people}</div>` : ''}${media}
+          ${(m.contribs || []).length ? `<h4 style="margin:12px 0 0">Aportaciones</h4>${m.contribs.map(c => contribHTML(c)).join('')}` : ''}
+          <div class="contrib-form"><label for="cf${m.id}" style="font-weight:600">Añade tu parte</label><textarea id="cf${m.id}" maxlength="2000" placeholder="Lo que tú recuerdas de aquel día…"></textarea><div class="cf-att" data-att="${m.id}"></div><div id="cfMsg${m.id}"></div><button type="button" class="btn-primary" data-send="${m.id}" style="margin-top:8px">Enviar mi aportación</button></div></div>`;
+      }).join('');
+      el.querySelectorAll('.cf-att').forEach(a => drawCfAttach(Number(a.dataset.att)));
+    }
+    function drawCfAttach(mid) {
+      const el = document.querySelector(`.cf-att[data-att="${mid}"]`); if (!el) return;
+      const list = sharedPend[mid] = sharedPend[mid] || [];
+      attachUI(el, list, {
+        onAdd: async (file, kind) => { const d = await uploadOne(file, kind, null); list.push({ id: d.id, kind: d.kind }); drawCfAttach(mid); },
+        onRemove: async (i) => { await fetch(`${API_URL}/media/${list[i].id}`, { method: 'DELETE' }); list.splice(i, 1); drawCfAttach(mid); }
+      });
+    }
+    document.getElementById('sharedList').addEventListener('click', async (e) => {
+      const b = e.target.closest('button[data-send]'); if (!b) return;
+      const mid = Number(b.dataset.send), text = document.getElementById('cf' + mid).value.trim(), list = sharedPend[mid] || [];
+      if (!text && !list.length) return flash('cfMsg' + mid, '<div class="error">Escribe algo o añade una foto, un vídeo o un audio.</div>');
+      b.disabled = true;
+      try {
+        const r = await (await fetch(`${API_URL}/memories/${mid}/contribs`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, media_ids: list.map(x => x.id) }) })).json();
+        if (!r.success) { b.disabled = false; return flash('cfMsg' + mid, `<div class="error">${esc(r.error)}</div>`); }
+        sharedPend[mid] = []; showMessage('Aportación enviada'); await refreshShared();
+      } catch (err) { b.disabled = false; flash('cfMsg' + mid, '<div class="error">No se pudo enviar. Inténtalo de nuevo.</div>'); }
+    });
+    document.getElementById('memTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-tab]'); if (!b) return;
+      document.querySelectorAll('#memTabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      const shared = b.dataset.tab === 'shared';
+      document.getElementById('sharedList').classList.toggle('hidden', !shared);
+      document.getElementById('minePart').classList.toggle('hidden', shared);
+      if (shared) refreshShared();
+    });
 
     // ===== CUENTAS =====
     const authScreen = document.getElementById('authScreen');
@@ -2498,6 +2779,7 @@
       document.getElementById('profNameInput').value = user.name;
       if (guards.name) guards.name.rebase();
       document.getElementById('profEmail').textContent = user.email || '';
+      drawAliasBox();
       fetch(`${API_URL}/profile`).then(r => r.json()).then(r => { hasPhoto = !!(r.success && r.data.has_photo); photoV = Date.now(); drawAvatars(); }).catch(() => drawAvatars());
     }
 
@@ -2506,7 +2788,7 @@
       appScreen.classList.remove('hidden');
       currentUser = user;
       showUserData(user);
-      loadBirth(); loadCircle();
+      loadBirth(); loadCircle(); loadInvites();
       limitDates();
       dpWrite.set(todayStr(), '', 'day');
       window.goTo('home');
@@ -2514,7 +2796,7 @@
 
     // Perfil: datos de nacimiento (los mismos que usa la línea de vida)
     window.fillProfile = async function () {
-      loadCircle();
+      loadCircle(); loadInvites();
       try {
         const r = await (await fetch(`${API_URL}/profile`)).json();
         if (r.success) { document.getElementById('profBirth').value = r.data.birth_date || ''; document.getElementById('profPlace').value = r.data.birth_place || ''; document.getElementById('profHideAge').checked = !!r.data.hide_age; }

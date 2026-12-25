@@ -64,7 +64,7 @@ function readToken(req) {
 }
 
 function publicUser(u) {
-  return { id: u.id, email: u.email, name: u.name };
+  return { id: u.id, email: u.email, name: u.name, alias: u.alias || null };
 }
 
 // ===== Middleware =====
@@ -72,7 +72,7 @@ function requireAuth(req, res, next) {
   const token = readToken(req);
   if (token) {
     const row = db.prepare(`
-      SELECT u.id, u.email, u.name, s.expires_at
+      SELECT u.id, u.email, u.name, u.alias, s.expires_at
       FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ?`).get(sha256(token));
     if (row && new Date(row.expires_at) > new Date()) {
@@ -100,13 +100,14 @@ async function register(req, res) {
     const pwError = validatePassword(password, email);
     if (pwError) return res.status(400).json({ success: false, error: pwError });
 
-    if (db.prepare('SELECT id FROM users WHERE email = ?').get(email)) {
+    if (db.prepare('SELECT id FROM users WHERE email = ? OR alias = ?').get(email, email)) {
       return res.status(409).json({ success: false, error: email.includes('@') ? 'Ya existe una cuenta con ese correo' : 'Ese alias ya está en uso' });
     }
 
     const hash = await bcrypt.hash(password, 10);
-    const result = db.prepare('INSERT INTO users (email, name, password_hash, birth_date, birth_place, terms_accepted_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(email, name, hash, birth, place || null, new Date().toISOString());
+    // Con alias como identificador, ese mismo alias es el público para compartir
+    const result = db.prepare('INSERT INTO users (email, name, password_hash, birth_date, birth_place, terms_accepted_at, alias) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(email, name, hash, birth, place || null, new Date().toISOString(), email.includes('@') ? null : email);
 
     createSession(res, result.lastInsertRowid);
     res.status(201).json({ success: true, data: { id: result.lastInsertRowid, email, name } });
@@ -164,6 +165,19 @@ function updateName(req, res) {
   if (!name || name.length > 80) return res.status(400).json({ success: false, error: 'Indica tu nombre (máximo 80 caracteres)' });
   db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, req.user.id);
   res.json({ success: true, data: { ...req.user, name } });
+}
+
+// Alias público para compartir recuerdos. Solo lo eligen las cuentas con correo
+// (las que entran con alias ya lo tienen y no cambia, porque es su identificador de acceso).
+function updateAlias(req, res) {
+  const alias = String((req.body || {}).alias || '').trim().toLowerCase().replace(/^@/, '');
+  if (!req.user.email.includes('@')) return res.status(400).json({ success: false, error: 'Tu alias es el que usas para entrar y no se puede cambiar' });
+  if (!ALIAS_RE.test(alias)) return res.status(400).json({ success: false, error: 'El alias debe tener de 3 a 30 caracteres (letras, números, punto, guion o guion bajo)' });
+  if (db.prepare('SELECT id FROM users WHERE (alias = ? OR email = ?) AND id != ?').get(alias, alias, req.user.id)) {
+    return res.status(409).json({ success: false, error: 'Ese alias ya está en uso' });
+  }
+  db.prepare('UPDATE users SET alias = ? WHERE id = ?').run(alias, req.user.id);
+  res.json({ success: true, data: { ...req.user, alias } });
 }
 
 // Cambiar contraseña: exige la actual; cierra las demás sesiones abiertas (otros dispositivos)
@@ -290,4 +304,4 @@ async function recoverFinish(req, res) {
 // Limpieza de sesiones caducadas al arrancar
 db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(new Date().toISOString());
 
-module.exports = { requireAuth, register, login, logout, me, validatePassword, updateName, changePassword, recoverStart, recoverFinish };
+module.exports = { requireAuth, register, login, logout, me, validatePassword, updateName, updateAlias, changePassword, recoverStart, recoverFinish };

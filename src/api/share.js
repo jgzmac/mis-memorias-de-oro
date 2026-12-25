@@ -76,7 +76,7 @@ function page(req, res) {
   if (ids.length) {
     const mems = db.prepare(`SELECT id, title, content, date_happened, date_end, date_precision, place FROM memories WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')}) ORDER BY date_happened`).all(s.user_id, ...ids);
     cards = mems.map(m => {
-      const rows = db.prepare('SELECT id, kind, mime FROM media WHERE memory_id = ? ORDER BY id').all(m.id);
+      const rows = db.prepare('SELECT id, kind, mime FROM media WHERE memory_id = ? AND contrib_id IS NULL ORDER BY id').all(m.id);
       // Modo privado del dueño: se enseña un candado en lugar de fotos, vídeos y audios
       const media = priv ? (rows.length ? '<div class="lock" title="Contenido privado">&#128274;</div>' : '') : rows.map(x => {
         const u = `/c/${s.token}/media/${x.id}`;
@@ -97,7 +97,8 @@ function media(req, res) {
   const s = findShare(req.params.token);
   if (!s) return res.status(404).end();
   const ids = JSON.parse(s.memory_ids);
-  const m = db.prepare('SELECT * FROM media WHERE id = ? AND user_id = ?').get(req.params.id, s.user_id);
+  // Las aportaciones de otras personas nunca salen por el enlace público
+  const m = db.prepare('SELECT * FROM media WHERE id = ? AND user_id = ? AND contrib_id IS NULL').get(req.params.id, s.user_id);
   if (!m || !ids.includes(m.memory_id)) return res.status(404).end();
   const owner = db.prepare('SELECT hide_age FROM users WHERE id = ?').get(s.user_id);
   if (owner && owner.hide_age) return res.status(404).end(); // modo privado: los archivos no se sirven por el enlace

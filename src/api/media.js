@@ -44,8 +44,10 @@ function registerMedia({ userId, kind, mime, originalName, buffer, ext, duration
 
 // GET /api/media/:id  (enlace de acceso; admite reproducción con saltos)
 function serveMedia(req, res) {
-  const m = db.prepare('SELECT * FROM media WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
-  if (!m) return res.status(404).json({ success: false, error: 'Archivo no encontrado' });
+  // Lo abre quien lo subió o cualquiera que pueda ver el recuerdo al que pertenece (compartido y con conexión activa)
+  const m = db.prepare('SELECT * FROM media WHERE id = ?').get(req.params.id);
+  const allowed = m && (m.user_id === req.user.id || (m.memory_id && require('./sharing').canViewMemory(req.user.id, m.memory_id)));
+  if (!allowed) return res.status(404).json({ success: false, error: 'Archivo no encontrado' });
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'private, max-age=3600');
   res.sendFile(absPath(m.file_path), { headers: { 'Content-Type': m.mime } }, (err) => {

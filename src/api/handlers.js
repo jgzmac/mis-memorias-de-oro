@@ -7,6 +7,7 @@ const fs = require('fs');
 const db = require('../db');
 const { absPath } = require('./media');
 const Dates = require('../../public/dates.js');
+const Sharing = require('./sharing');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -18,8 +19,11 @@ function hydrate(m) {
     ...m,
     tags,
     people: db.prepare('SELECT name, relation FROM memory_people WHERE memory_id = ? ORDER BY id').all(m.id),
-    media: db.prepare('SELECT id, kind, mime, original_name, duration_s FROM media WHERE memory_id = ? ORDER BY id')
-      .all(m.id).map(x => ({ ...x, url: `/api/media/${x.id}` }))
+    media: db.prepare('SELECT id, kind, mime, original_name, duration_s FROM media WHERE memory_id = ? AND contrib_id IS NULL ORDER BY id')
+      .all(m.id).map(x => ({ ...x, url: `/api/media/${x.id}` })),
+    // Con quién la comparto y lo que han aportado otras personas
+    shared_circle_ids: Sharing.sharedCircleIds(m.id, m.user_id),
+    contribs: Sharing.contribsOf(m.id, m.user_id, m.user_id)
   };
 }
 

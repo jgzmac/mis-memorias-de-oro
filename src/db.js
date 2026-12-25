@@ -156,6 +156,18 @@ function initializeDatabase() {
   // Constancia de la aceptación de condiciones y privacidad al registrarse
   if (!ucols.includes('terms_accepted_at')) db.exec('ALTER TABLE users ADD COLUMN terms_accepted_at TEXT');
 
+  // Alias público: es el nombre con el que otras personas te encuentran para compartir recuerdos.
+  // Las cuentas creadas con alias ya lo tienen (se guardaba en `email`); las de correo lo eligen en Perfil.
+  if (!ucols.includes('alias')) db.exec('ALTER TABLE users ADD COLUMN alias TEXT');
+  db.exec("UPDATE users SET alias = email WHERE alias IS NULL AND instr(email, '@') = 0");
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_alias ON users(alias) WHERE alias IS NOT NULL');
+
+  // Los archivos que aporta otra persona a un recuerdo compartido cuelgan de su aportación (contrib_id);
+  // los del propio dueño no tienen contrib_id.
+  const mcols = db.prepare('PRAGMA table_info(media)').all().map(c => c.name);
+  if (!mcols.includes('contrib_id')) db.exec('ALTER TABLE media ADD COLUMN contrib_id INTEGER');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_media_contrib ON media(contrib_id)');
+
   // Etapas de la vida: escolar, profesional o residencia (varias del mismo tipo, con huecos si hace falta)
   db.exec(`
     CREATE TABLE IF NOT EXISTS life_stages (

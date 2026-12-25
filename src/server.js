@@ -14,7 +14,7 @@ const {
   deleteMemory,
   getStats
 } = require('./api/handlers');
-const { requireAuth, register, login, logout, me, updateName, changePassword, recoverStart, recoverFinish } = require('./auth');
+const { requireAuth, register, login, logout, me, updateName, updateAlias, changePassword, recoverStart, recoverFinish } = require('./auth');
 const { serveMedia, discardMedia } = require('./api/media');
 const { receive, analyzeAudio, getJob } = require('./api/audio');
 const { putPhoto, getPhoto, deletePhoto, getProfile, updateProfile, listStages, createStage, updateStage, deleteStage, getHistory } = require('./api/life');
@@ -22,6 +22,8 @@ const visual = require('./api/visual');
 const circle = require('./api/circle');
 const summaryApi = require('./api/summary');
 const share = require('./api/share');
+const sharing = require('./api/sharing');
+const attach = require('./api/attach');
 const vision = require('./providers/vision');
 const provider = require('./providers');
 
@@ -56,6 +58,7 @@ app.post('/api/auth/recover/start', recoverStart);
 app.post('/api/auth/recover/finish', recoverFinish);
 app.get('/api/auth/me', requireAuth, me);
 app.put('/api/auth/name', requireAuth, updateName);
+app.put('/api/auth/alias', requireAuth, updateAlias);
 app.put('/api/auth/password', requireAuth, changePassword);
 
 // ===== API ROUTES - MEMORIAS =====
@@ -84,6 +87,9 @@ app.get('/api/audio/jobs/:id', requireAuth, getJob);
 app.post('/api/visual/analyze', requireAuth, visual.receive, visual.analyze);
 app.get('/api/media/:id', requireAuth, serveMedia);
 app.delete('/api/media/:id', requireAuth, discardMedia);
+// Varios archivos por recuerdo: subir sin analizar y quitar
+app.post('/api/media/upload', requireAuth, attach.receive, attach.uploadMedia);
+app.delete('/api/memories/:id/media/:mid', requireAuth, attach.removeMedia);
 
 app.get('/api/places', (req, res) => res.json(require('./data/places.json')));
 
@@ -104,6 +110,15 @@ app.get('/api/circle', requireAuth, circle.list);
 app.post('/api/circle', requireAuth, circle.create);
 app.put('/api/circle/:id', requireAuth, circle.update);
 app.delete('/api/circle/:id', requireAuth, circle.remove);
+// Invitaciones recibidas: "me han añadido al círculo, ¿quiero participar en sus recuerdos?"
+app.get('/api/circle/invitations', requireAuth, circle.incoming);
+app.put('/api/circle/invitations/:id', requireAuth, circle.respond);
+
+// ===== RECUERDOS COMPARTIDOS CON EL CÍRCULO =====
+app.put('/api/memories/:id/shares', requireAuth, sharing.setShares);
+app.get('/api/shared', requireAuth, sharing.listShared);
+app.post('/api/memories/:id/contribs', requireAuth, sharing.addContrib);
+app.delete('/api/contribs/:id', requireAuth, sharing.removeContrib);
 
 // ===== RESUMEN DE VIDA =====
 app.get('/api/summary/styles', requireAuth, (req, res) => res.json({ success: true, data: summaryApi.styles() }));

@@ -1,12 +1,12 @@
 {
   "name": "mi-circulo-del-tiempo",
-  "version": "2.2.2",
+  "version": "3.0.0",
   "description": "Aplicación para gestionar y consultar recuerdos personales con timelines interactivas",
   "main": "src/server.js",
   "scripts": {
     "dev": "node src/server.js",
     "start": "node src/server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node tests/sharing.test.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

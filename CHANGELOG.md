@@ -2,6 +2,21 @@
 
 Todos los cambios notables en este proyecto serán documentados en este archivo.
 
+## [3.0.0] - 2026-12-25 - Varios adjuntos y recuerdos compartidos con el círculo
+
+### Added
+- Cada recuerdo admite varias fotos, vídeos y audios (hasta 30): se añaden y se quitan al escribir, al editar y en la revisión de un recuerdo creado con voz, foto o vídeo.
+- Alias para todas las cuentas (las de correo lo eligen en el Perfil) y campo "alias" al añadir o editar una persona del círculo.
+- Invitaciones: la persona invitada decide si participa (aceptar / no, gracias) y puede dejar de participar o volver cuando quiera. Aviso en Inicio cuando hay invitaciones pendientes.
+- Compartir un recuerdo con las personas conectadas que tú elijas, recuerdo a recuerdo (nada se comparte solo).
+- Pestaña "Compartidos conmigo": ver el recuerdo con sus archivos y añadir aportaciones propias (texto, fotos, vídeos, audios). El dueño las ve y puede quitarlas; el recuerdo sigue siendo suyo.
+- `tests/sharing.test.js` (`npm test`): 29 comprobaciones de extremo a extremo con base de datos temporal.
+
+### Changed
+- Si se retira el permiso o se quita a alguien del círculo, deja de ver los recuerdos al instante; sus aportaciones se quedan.
+- El modo privado también oculta los archivos en los recuerdos compartidos.
+- Las aportaciones de otras personas nunca aparecen en los enlaces públicos del resumen.
+
 ## [2.2.2] - 2026-11-26 - Compatible con Windows
 
 ### Added
