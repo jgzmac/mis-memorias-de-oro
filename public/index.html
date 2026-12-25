@@ -1087,27 +1087,28 @@
             <input type="text" id="wPlace" maxlength="200" placeholder="Ej: Sevilla" autocomplete="off">
           </div>
 
-          <div class="form-group">
-            <label>Etiquetas (toca las que encajen)</label>
-            <div class="chips" id="tagsContainer"></div>
-            <input type="text" id="tagInput" placeholder="Otra etiqueta: escríbela y pulsa Intro" style="margin-top: 8px;">
-          </div>
-
-          <div class="form-group">
-            <label>¿Con quién estabas?</label>
+          <details class="form-group fold" id="peopleBox">
+            <summary>¿Con quién estabas? <span class="fold-count" id="peopleCount"></span></summary>
             <div id="wPeople"></div>
             <button type="button" class="btn-secondary" id="wAddPerson" style="margin-top:4px;">+ Añadir persona</button>
-          </div>
+          </details>
+
+          <details class="form-group fold" id="attachBox">
+            <summary>Fotos, vídeos y audios <span class="fold-count" id="attachCount"></span></summary>
+            <div id="wAttach"></div>
+          </details>
+
+          <details class="form-group fold" id="tagsBox">
+            <summary>Etiquetas <span class="fold-count" id="tagsCount"></span></summary>
+            <div class="hint">Toca las que encajen.</div>
+            <div class="chips" id="tagsContainer"></div>
+            <input type="text" id="tagInput" placeholder="Otra etiqueta: escríbela y pulsa Intro" style="margin-top: 8px;">
+          </details>
 
           <div class="form-group">
             <label>¿Cómo te hace sentir?</label>
             <div class="chips" id="moodChips"></div>
             <input type="hidden" id="mood" value="neutral">
-          </div>
-
-          <div class="form-group">
-            <label>Fotos, vídeos y audios de este recuerdo</label>
-            <div id="wAttach"></div>
           </div>
 
           <details class="form-group fold" id="senseBox">
@@ -1819,6 +1820,17 @@
     }
     document.getElementById('wSenses').addEventListener('input', senseCount);
 
+    // Plegables del formulario: contador siempre al día; se abren solos si ya hay contenido (al editar)
+    function foldCounts(autoOpen) {
+      const people = [...document.getElementById('wPeople').children].filter(r => { const i = r.querySelector('input'); return i && i.value.trim(); }).length;
+      const mem = currentMemoryId ? memories.find(m => m.id === currentMemoryId) : null;
+      const files = mem ? (mem.media || []).length : wPending.length;
+      const set = (box, cnt, n) => { const el = document.getElementById(cnt), t = n ? String(n) : ''; if (el.textContent !== t) el.textContent = t; if (autoOpen) document.getElementById(box).open = n > 0; };
+      set('peopleBox', 'peopleCount', people); set('attachBox', 'attachCount', files); set('tagsBox', 'tagsCount', tags.length);
+    }
+    ['input', 'change', 'click'].forEach(ev => form.addEventListener(ev, () => setTimeout(() => foldCounts(false), 0)));
+    new MutationObserver(() => foldCounts(false)).observe(form, { childList: true, subtree: true });
+
     function editMemory(id) {
       const memory = memories.find(m => m.id === id);
       if (memory) {
@@ -1837,6 +1849,7 @@
         document.getElementById('writeTitle').textContent = 'Editar recuerdo';
         wPending.forEach(x => fetch(`${API_URL}/media/${x.id}`, { method: 'DELETE' }).catch(() => {}));
         wPending = []; drawWAttach();
+        foldCounts(true);
         if (guards.write) guards.write.rebase();
         renderMemories();
         window.goTo('home');
@@ -1931,7 +1944,7 @@
       setSenses(null);
       document.getElementById('writeTitle').textContent = 'Escribir un recuerdo';
       wPending.forEach(x => fetch(`${API_URL}/media/${x.id}`, { method: 'DELETE' }).catch(() => {}));
-      wPending = []; drawWAttach();
+      wPending = []; drawWAttach(); foldCounts(true);
       renderMemories();
       if (guards.write) guards.write.rebase();
     }

@@ -68,3 +68,6 @@ jest-coverage/
 # Presentación (no se sube a GitHub)
 docs/*.pptx
 docs/~$*
+
+# Token de GitHub (secreto, nunca subir)
+config/.github-token

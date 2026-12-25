@@ -2,6 +2,12 @@
 
 Todos los cambios notables en este proyecto serán documentados en este archivo.
 
+## [3.1.0] - 2026-12-26
+
+### Cambiado
+- Formulario de recuerdo: «¿Con quién estabas?», «Fotos, vídeos y audios» y «Etiquetas» son ahora plegables (como «Sensaciones»), con un contador de lo que contienen.
+- Nuevo orden: tras «¿Dónde fue?» van «¿Con quién estabas?», «Fotos, vídeos y audios» y «Etiquetas». Cerrados al escribir un recuerdo nuevo; al editar se abren solos los que tienen contenido.
+
 ## [3.0.1] - 2026-12-25
 
 ### Corregido
